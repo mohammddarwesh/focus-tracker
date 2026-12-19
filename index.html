@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Tracker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <p class="eyebrow">Anti-overload system</p>
+        <h1>Focus Tracker</h1>
+        <p class="sub">1 Main Quest + 2 Small Habits. Show up. Keep it small.</p>
+      </div>
+      <div class="date-box">
+        <div id="todayLabel" class="today-label"></div>
+        <button id="newDayBtn" class="btn btn-secondary" title="Reset today's checklist">New day</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-value" id="streakValue">0</div>
+        <div class="stat-label">Show-up streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="weekDsaValue">0/3</div>
+        <div class="stat-label">DSA this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="weekAppsValue">0</div>
+        <div class="stat-label">Job actions this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="todayValue">0%</div>
+        <div class="stat-label">Today</div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Today</h2>
+          <div class="panel-actions">
+            <button id="minimumDayBtn" class="btn btn-primary">Minimum day</button>
+          </div>
+        </div>
+        <p class="hint">Bad day is allowed. Zero day is what kills momentum.</p>
+
+        <div class="checklist" id="checklist">
+          <label class="check-item">
+            <input type="checkbox" data-key="coding" />
+            <div>
+              <span class="check-title">Main Quest: Coding (45-60 min)</span>
+              <span class="check-desc">FSO / project / frontend review. One small task.</span>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-key="dsa" />
+            <div>
+              <span class="check-title">DSA (20 min, 3x/week)</span>
+              <span class="check-desc">One easy problem. If stuck 10 min, read solution and retype.</span>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-key="language" />
+            <div>
+              <span class="check-title">Language (10 min)</span>
+              <span class="check-desc">Turkish OR German. Vitamin, not main meal.</span>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-key="gym" />
+            <div>
+              <span class="check-title">Gym / movement</span>
+              <span class="check-desc">3 days/week. Showing up counts.</span>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" data-key="job" />
+            <div>
+              <span class="check-title">Job action</span>
+              <span class="check-desc">Apply, improve CV, LinkedIn, or outreach.</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="next-task">
+          <label for="nextTask" class="next-label">Next tiny task (one thing)</label>
+          <input id="nextTask" class="input" type="text" placeholder="Example: Add MongoDB connection in FSO Part 3" />
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Focus rules</h2>
+        </div>
+        <ul class="rules">
+          <li><strong>Main:</strong> Get hired as Junior Frontend/React Dev.</li>
+          <li><strong>Small habits:</strong> 1 language + gym.</li>
+          <li><strong>Parking lot:</strong> travel, 2nd language, extra courses.</li>
+          <li><strong>No new goals</strong> for 2 weeks.</li>
+          <li><strong>Max 3</strong> active commitments.</li>
+          <li><strong>If stuck:</strong> pick a 25-minute task and do only that.</li>
+        </ul>
+
+        <div class="divider"></div>
+
+        <div class="panel-head">
+          <h2>Weekly counters</h2>
+        </div>
+        <div class="counter-row">
+          <div>
+            <div class="counter-title">Job actions this week</div>
+            <div class="counter-desc">Applications, outreach, CV/LinkedIn updates</div>
+          </div>
+          <div class="counter-controls">
+            <button class="btn btn-small" id="appsMinus">-</button>
+            <span id="appsCount" class="counter-value">0</span>
+            <button class="btn btn-small" id="appsPlus">+</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="panel-head">
+          <h2>Quick notes</h2>
+        </div>
+        <textarea id="notes" class="input textarea" placeholder="What I did today / what blocked me / what to do next..."></textarea>
+        <p class="save-status" id="saveStatus">Saved locally in this browser.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>This week plan</h2>
+        <button id="resetWeekBtn" class="btn btn-secondary btn-small">Reset week counters</button>
+      </div>
+      <div class="week-grid">
+        <div class="week-card">
+          <h3>Main Quest</h3>
+          <p>60 min frontend/project + 45 min FSO (weekdays). Build proof and apply.</p>
+        </div>
+        <div class="week-card">
+          <h3>DSA</h3>
+          <p>3 sessions/week, 20 min, easy only. Arrays → strings → hash maps → stack.</p>
+        </div>
+        <div class="week-card">
+          <h3>Language</h3>
+          <p>10 min/day. Pick one: Turkish or German.</p>
+        </div>
+        <div class="week-card">
+          <h3>Gym</h3>
+          <p>3 fixed days/week. 20-40 min. Showing up counts.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Saved in your browser (localStorage). No account needed.</span>
+      <button id="clearAllBtn" class="btn btn-danger btn-small">Clear all data</button>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
