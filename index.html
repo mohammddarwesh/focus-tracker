@@ -16,7 +16,14 @@
       </div>
       <div class="date-box">
         <div id="todayLabel" class="today-label"></div>
-        <button id="newDayBtn" class="btn btn-secondary" title="Reset today's checklist">New day</button>
+        <div class="header-actions">
+          <button id="exportBtn" class="btn btn-secondary btn-small">Export</button>
+          <label class="btn btn-secondary btn-small file-btn">
+            Import
+            <input id="importInput" type="file" accept="application/json" hidden />
+          </label>
+          <button id="newDayBtn" class="btn btn-secondary btn-small" title="Reset today's checklist">New day</button>
+        </div>
       </div>
     </header>
 
@@ -158,8 +165,40 @@
       </div>
     </section>
 
+    <section class="panel history-panel">
+      <div class="panel-head">
+        <h2>History & habits</h2>
+        <div class="history-controls">
+          <label class="history-label">Show
+            <select id="historyRange" class="input select">
+              <option value="7">Last 7 days</option>
+              <option value="14">Last 14 days</option>
+              <option value="30" selected>Last 30 days</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="habit-summary" id="habitSummary"></div>
+      <div class="history-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Coding</th>
+              <th>DSA</th>
+              <th>Language</th>
+              <th>Gym</th>
+              <th>Job</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <footer class="footer">
-      <span>Saved in your browser (localStorage). No account needed.</span>
+      <span>Saved in your browser (localStorage). Use Export/Import to move data between devices.</span>
       <button id="clearAllBtn" class="btn btn-danger btn-small">Clear all data</button>
     </footer>
   </div>

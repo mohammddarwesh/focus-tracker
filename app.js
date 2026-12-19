@@ -18,6 +18,11 @@
     resetWeekBtn: document.getElementById("resetWeekBtn"),
     clearAllBtn: document.getElementById("clearAllBtn"),
     saveStatus: document.getElementById("saveStatus"),
+    exportBtn: document.getElementById("exportBtn"),
+    importInput: document.getElementById("importInput"),
+    historyRange: document.getElementById("historyRange"),
+    historyBody: document.getElementById("historyBody"),
+    habitSummary: document.getElementById("habitSummary"),
   };
 
   function todayKey() {
@@ -37,6 +42,12 @@
       month: "short",
       day: "numeric",
     });
+  }
+
+  function shortDate(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    const date = new Date(y, m - 1, d);
+    return date.toLocaleDateString(undefined, { month: "short", day: "numeric", weekday: "short" });
   }
 
   function weekId(dateKey) {
@@ -62,12 +73,22 @@
     };
   }
 
+  function normalizeDay(day) {
+    const base = { coding: false, dsa: false, language: false, gym: false, job: false };
+    if (!day || typeof day !== "object") return base;
+    for (const k of Object.keys(base)) base[k] = !!day[k];
+    return base;
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
-      return { ...defaultState(), ...parsed };
+      const state = { ...defaultState(), ...parsed };
+      state.days = state.days && typeof state.days === "object" ? state.days : {};
+      state.weeks = state.weeks && typeof state.weeks === "object" ? state.weeks : {};
+      return state;
     } catch {
       return defaultState();
     }
@@ -82,35 +103,29 @@
 
   function ensureDay(key) {
     if (!state.days[key]) {
-      state.days[key] = {
-        coding: false,
-        dsa: false,
-        language: false,
-        gym: false,
-        job: false,
-      };
+      state.days[key] = { coding: false, dsa: false, language: false, gym: false, job: false };
+    } else {
+      state.days[key] = normalizeDay(state.days[key]);
     }
     return state.days[key];
   }
 
   function ensureWeek(id) {
-    if (!state.weeks[id]) {
+    if (!state.weeks[id] || typeof state.weeks[id] !== "object") {
       state.weeks[id] = { jobActions: 0 };
+    }
+    if (typeof state.weeks[id].jobActions !== "number" || Number.isNaN(state.weeks[id].jobActions)) {
+      state.weeks[id].jobActions = 0;
     }
     return state.weeks[id];
   }
 
-  function currentDay() {
-    return ensureDay(todayKey());
-  }
-
-  function currentWeek() {
-    return ensureWeek(weekId(todayKey()));
-  }
+  function currentDay() { return ensureDay(todayKey()); }
+  function currentWeek() { return ensureWeek(weekId(todayKey())); }
 
   function isShowUpDay(day) {
-    // A "show up" day: did the main thing or a minimum meaningful action.
-    return !!(day.coding || day.dsa || day.language || day.job);
+    // A "show up" day: did any meaningful action.
+    return !!(day.coding || day.dsa || day.language || day.job || day.gym);
   }
 
   function calcStreak() {
@@ -119,9 +134,7 @@
     let cursor = new Date();
     const tk = todayKey();
     const todayDone = isShowUpDay(ensureDay(tk));
-    if (!todayDone) {
-      cursor.setDate(cursor.getDate() - 1);
-    }
+    if (!todayDone) cursor.setDate(cursor.getDate() - 1);
 
     let streak = 0;
     while (true) {
@@ -156,6 +169,67 @@
     return Math.round((done / keys.length) * 100);
   }
 
+  function getLastNDays(n) {
+    const keys = [];
+    const cursor = new Date();
+    for (let i = 0; i < n; i++) {
+      const y = cursor.getFullYear();
+      const m = String(cursor.getMonth() + 1).padStart(2, "0");
+      const d = String(cursor.getDate()).padStart(2, "0");
+      keys.push(`${y}-${m}-${d}`);
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return keys;
+  }
+
+  function renderHistory() {
+    const range = Number(els.historyRange.value || 30);
+    const keys = getLastNDays(range);
+    const tk = todayKey();
+
+    let coding = 0, dsa = 0, language = 0, gym = 0, job = 0, showed = 0;
+    els.historyBody.innerHTML = "";
+
+    for (const key of keys) {
+      const day = normalizeDay(state.days[key]);
+      const score = ["coding", "dsa", "language", "gym", "job"].filter((k) => day[k]).length;
+      if (day.coding) coding++;
+      if (day.dsa) dsa++;
+      if (day.language) language++;
+      if (day.gym) gym++;
+      if (day.job) job++;
+      if (isShowUpDay(day)) showed++;
+
+      const tr = document.createElement("tr");
+      const dateCell = key === tk
+        ? `<td>${shortDate(key)} <span class="pill pill-today">today</span></td>`
+        : `<td>${shortDate(key)}</td>`;
+      tr.innerHTML = `
+        ${dateCell}
+        <td>${pill(day.coding)}</td>
+        <td>${pill(day.dsa)}</td>
+        <td>${pill(day.language)}</td>
+        <td>${pill(day.gym)}</td>
+        <td>${pill(day.job)}</td>
+        <td>${score}/5</td>
+      `;
+      els.historyBody.appendChild(tr);
+    }
+
+    els.habitSummary.innerHTML = `
+      <span class="summary-chip"><strong>${showed}</strong> / ${range} days showed up</span>
+      <span class="summary-chip"><strong>${coding}</strong> coding days</span>
+      <span class="summary-chip"><strong>${dsa}</strong> DSA days</span>
+      <span class="summary-chip"><strong>${language}</strong> language days</span>
+      <span class="summary-chip"><strong>${gym}</strong> gym days</span>
+      <span class="summary-chip"><strong>${job}</strong> job-action days</span>
+    `;
+  }
+
+  function pill(value) {
+    return value ? '<span class="pill pill-yes">Yes</span>' : '<span class="pill pill-no">-</span>';
+  }
+
   function render() {
     const tk = todayKey();
     els.todayLabel.textContent = formatDate(tk);
@@ -179,6 +253,63 @@
     els.weekAppsValue.textContent = String(week.jobActions || 0);
     els.appsCount.textContent = String(week.jobActions || 0);
     els.todayValue.textContent = `${todayPct}%`;
+
+    renderHistory();
+  }
+
+  function download(filename, text) {
+    const blob = new Blob([text], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportData() {
+    const payload = {
+      app: "focus-tracker",
+      exportedAt: new Date().toISOString(),
+      data: state,
+    };
+    download(`focus-tracker-${todayKey()}.json`, JSON.stringify(payload, null, 2));
+    save("Exported data file.");
+  }
+
+  function mergeImported(imported) {
+    const incoming = imported && imported.data && typeof imported.data === "object" ? imported.data : imported;
+    if (!incoming || typeof incoming !== "object") throw new Error("Invalid file");
+
+    // Merge imported data into current state (keeps local days not present in file).
+    const next = load();
+    const incomingDays = incoming.days && typeof incoming.days === "object" ? incoming.days : {};
+    for (const [key, value] of Object.entries(incomingDays)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+      next.days[key] = normalizeDay(value);
+    }
+    const incomingWeeks = incoming.weeks && typeof incoming.weeks === "object" ? incoming.weeks : {};
+    for (const [key, value] of Object.entries(incomingWeeks)) {
+      if (typeof key !== "string") continue;
+      const jobActions = value && typeof value.jobActions === "number" ? value.jobActions : 0;
+      next.weeks[key] = { jobActions: Math.max(0, jobActions) };
+    }
+    if (typeof incoming.nextTask === "string") next.nextTask = incoming.nextTask;
+    if (typeof incoming.notes === "string") next.notes = incoming.notes;
+    next.lastOpenDate = todayKey();
+    return next;
+  }
+
+  async function importData(file) {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    state = mergeImported(parsed);
+    ensureDay(todayKey());
+    ensureWeek(weekId(todayKey()));
+    save("Imported data successfully.");
+    render();
   }
 
   function bind() {
@@ -215,13 +346,7 @@
 
     els.newDayBtn.addEventListener("click", () => {
       const tk = todayKey();
-      state.days[tk] = {
-        coding: false,
-        dsa: false,
-        language: false,
-        gym: false,
-        job: false,
-      };
+      state.days[tk] = { coding: false, dsa: false, language: false, gym: false, job: false };
       save("Today's checklist reset.");
       render();
     });
@@ -254,6 +379,23 @@
       save("All data cleared.");
       render();
     });
+
+    els.exportBtn.addEventListener("click", exportData);
+
+    els.importInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        await importData(file);
+      } catch (err) {
+        console.error(err);
+        els.saveStatus.textContent = "Import failed. Please select a valid tracker JSON file.";
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    els.historyRange.addEventListener("change", renderHistory);
   }
 
   // Ensure today's objects exist

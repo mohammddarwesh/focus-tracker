@@ -55,14 +55,19 @@ h1 {
   margin: 8px 0 0;
   color: var(--muted);
 }
-.date-box {
-  text-align: right;
-}
+.date-box { text-align: right; }
 .today-label {
   color: var(--muted);
   margin-bottom: 8px;
   font-size: 14px;
 }
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.file-btn { cursor: pointer; display: inline-flex; align-items: center; }
 
 .stats {
   display: grid;
@@ -108,10 +113,7 @@ h1 {
   margin-bottom: 10px;
   flex-wrap: wrap;
 }
-.panel h2 {
-  margin: 0;
-  font-size: 20px;
-}
+.panel h2 { margin: 0; font-size: 20px; }
 .hint {
   margin: 0 0 14px;
   color: var(--muted);
@@ -175,6 +177,7 @@ h1 {
   resize: vertical;
   margin-top: 8px;
 }
+.select { width: auto; padding: 8px 10px; }
 
 .rules {
   margin: 0;
@@ -261,6 +264,54 @@ h1 {
   font-size: 13px;
 }
 
+/* History */
+.history-panel { margin-top: 16px; }
+.history-controls { display: flex; gap: 10px; align-items: center; }
+.history-label { color: var(--muted); font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.habit-summary {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0 14px;
+}
+.summary-chip {
+  background: #1a1f28;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 8px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+.summary-chip strong { color: var(--text); }
+.history-wrap { overflow-x: auto; }
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 620px;
+}
+.history-table th, .history-table td {
+  padding: 10px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.history-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+.history-table td { color: var(--text); }
+.pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pill-yes { background: #1f5f3a; color: #d7ffe7; }
+.pill-no { background: #2a2f3a; color: #9aa6b7; }
+.pill-today { background: #1f4f7a; color: #d8ecff; margin-left: 6px; }
+
 .footer {
   margin-top: 16px;
   color: var(--muted);
@@ -278,6 +329,7 @@ h1 {
   .grid { grid-template-columns: 1fr; }
   .week-grid { grid-template-columns: repeat(2, 1fr); }
   .date-box { text-align: left; }
+  .header-actions { justify-content: flex-start; }
 }
 @media (max-width: 560px) {
   h1 { font-size: 28px; }
