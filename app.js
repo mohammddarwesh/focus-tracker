@@ -508,16 +508,19 @@
       }
     });
 
-    els.historyRange.addEventListener("change", renderHistory);
+    els.historyRange.addEventListener("change", () => {
+      renderHistory();
+      save("Saved.");
+    });
 
-    els.weekFilter.addEventListener("change", () => {
-      state.weekFilter = els.weekFilter.value;
+    els.weekFilter.addEventListener("change", (e) => {
+      state.weekFilter = e.target.value;
       save("Saved.");
       renderPlan();
     });
 
-    els.currentWeekSelect.addEventListener("change", () => {
-      state.currentWeekId = els.currentWeekSelect.value;
+    els.currentWeekSelect.addEventListener("change", (e) => {
+      state.currentWeekId = e.target.value;
       save("Current week updated.");
       render();
     });
