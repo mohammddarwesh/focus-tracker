@@ -122,6 +122,7 @@
       weekTasks: {},
       weekDone: {},
       weekFilter: "current",
+      historyRange: 30,
     };
   }
 
@@ -144,6 +145,8 @@
       state.weekDone = state.weekDone && typeof state.weekDone === "object" ? state.weekDone : {};
       if (!PLAN.find((w) => w.id === state.currentWeekId)) state.currentWeekId = "week1";
       if (!["current", "all", "completed", "upcoming"].includes(state.weekFilter)) state.weekFilter = "current";
+      if (![7, 14, 30].includes(Number(state.historyRange))) state.historyRange = 30;
+      state.historyRange = Number(state.historyRange);
       return state;
     } catch {
       return defaultState();
@@ -243,9 +246,15 @@
 
   function renderPlan() {
     const filter = state.weekFilter || "current";
-    els.weekFilter.value = filter;
-    els.currentWeekSelect.innerHTML = PLAN.map((w) => `<option value="${w.id}">${w.title}</option>`).join("");
-    els.currentWeekSelect.value = state.currentWeekId;
+    // Sync dropdowns from state (safe even if renderPlan runs multiple times)
+    if (els.weekFilter && els.weekFilter.value !== filter) els.weekFilter.value = filter;
+    if (els.currentWeekSelect) {
+      const needsOptions = els.currentWeekSelect.options.length !== PLAN.length;
+      if (needsOptions) {
+        els.currentWeekSelect.innerHTML = PLAN.map((w) => `<option value="${w.id}">${w.title}</option>`).join("");
+      }
+      els.currentWeekSelect.value = state.currentWeekId;
+    }
 
     const current = PLAN.find((w) => w.id === state.currentWeekId) || PLAN[0];
     els.currentGoalText.textContent = `${current.title} — ${current.goal}`;
@@ -305,7 +314,8 @@
   }
 
   function renderHistory() {
-    const range = Number(els.historyRange.value || 30);
+    const range = Number(state.historyRange || 30);
+    if (els.historyRange && Number(els.historyRange.value) !== range) els.historyRange.value = String(range);
     const keys = getLastNDays(range);
     const tk = todayKey();
 
@@ -420,6 +430,7 @@
     if (typeof incoming.notes === "string") next.notes = incoming.notes;
     if (typeof incoming.currentWeekId === "string" && PLAN.find((w) => w.id === incoming.currentWeekId)) next.currentWeekId = incoming.currentWeekId;
     if (["current", "all", "completed", "upcoming"].includes(incoming.weekFilter)) next.weekFilter = incoming.weekFilter;
+    if ([7, 14, 30].includes(Number(incoming.historyRange))) next.historyRange = Number(incoming.historyRange);
     next.lastOpenDate = todayKey();
     return next;
   }
@@ -508,21 +519,31 @@
       }
     });
 
-    els.historyRange.addEventListener("change", () => {
-      renderHistory();
-      save("Saved.");
+    els.historyRange.addEventListener("change", (e) => {
+      const val = Number(e.target.value);
+      if ([7, 14, 30].includes(val)) {
+        state.historyRange = val;
+        save("Saved.");
+        renderHistory();
+      }
     });
 
     els.weekFilter.addEventListener("change", (e) => {
-      state.weekFilter = e.target.value;
-      save("Saved.");
-      renderPlan();
+      const val = e.target.value;
+      if (["current", "all", "completed", "upcoming"].includes(val)) {
+        state.weekFilter = val;
+        save("Saved.");
+        renderPlan();
+      }
     });
 
     els.currentWeekSelect.addEventListener("change", (e) => {
-      state.currentWeekId = e.target.value;
-      save("Current week updated.");
-      render();
+      const val = e.target.value;
+      if (PLAN.find((w) => w.id === val)) {
+        state.currentWeekId = val;
+        save("Current week updated.");
+        render();
+      }
     });
 
     els.weeksContainer.addEventListener("click", (e) => {
