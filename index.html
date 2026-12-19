@@ -13,6 +13,10 @@
         <p class="eyebrow">Anti-overload system</p>
         <h1>Focus Tracker</h1>
         <p class="sub">1 Main Quest + 2 Small Habits. Show up. Keep it small.</p>
+        <div class="focus-banner">
+          <span class="focus-label">Current focus</span>
+          <p id="currentGoalText" class="focus-text"></p>
+        </div>
       </div>
       <div class="date-box">
         <div id="todayLabel" class="today-label"></div>
@@ -26,6 +30,11 @@
         </div>
       </div>
     </header>
+
+    <section class="motivation" id="motivationBox">
+      <div class="motivation-title">Reminder</div>
+      <p id="motivationText" class="motivation-text"></p>
+    </section>
 
     <section class="stats">
       <div class="stat-card">
@@ -140,29 +149,25 @@
       </div>
     </section>
 
-    <section class="panel">
+    <section class="panel plan-panel">
       <div class="panel-head">
-        <h2>This week plan</h2>
-        <button id="resetWeekBtn" class="btn btn-secondary btn-small">Reset week counters</button>
-      </div>
-      <div class="week-grid">
-        <div class="week-card">
-          <h3>Main Quest</h3>
-          <p>60 min frontend/project + 45 min FSO (weekdays). Build proof and apply.</p>
+        <div>
+          <h2>Week plan</h2>
+          <p class="hint" style="margin:6px 0 0;">Follow the plan. Don't add more. Small wins count.</p>
         </div>
-        <div class="week-card">
-          <h3>DSA</h3>
-          <p>3 sessions/week, 20 min, easy only. Arrays → strings → hash maps → stack.</p>
-        </div>
-        <div class="week-card">
-          <h3>Language</h3>
-          <p>10 min/day. Pick one: Turkish or German.</p>
-        </div>
-        <div class="week-card">
-          <h3>Gym</h3>
-          <p>3 fixed days/week. 20-40 min. Showing up counts.</p>
+        <div class="plan-controls">
+          <label class="history-label">View
+            <select id="weekFilter" class="input select">
+              <option value="current" selected>Current week</option>
+              <option value="all">All weeks</option>
+              <option value="completed">Completed</option>
+              <option value="upcoming">Upcoming</option>
+            </select>
+          </label>
+          <select id="currentWeekSelect" class="input select" title="Set current week"></select>
         </div>
       </div>
+      <div id="weeksContainer" class="weeks-container"></div>
     </section>
 
     <section class="panel history-panel">

@@ -1,6 +1,55 @@
 (() => {
   const STORAGE_KEY = "focus-tracker-v1";
 
+  const PLAN = [
+    {
+      id: "week1",
+      title: "Week 1-2: Reset + interview readiness",
+      meta: "Goal: consistency + make your CV/projects ready",
+      goal: "Finish FSO Part 3 basics, pick one master CV, and prepare to explain your projects.",
+      tasks: [
+        { id: "w1-cv", text: "Pick master CV: resume-react-jd-optimized.tex" },
+        { id: "w1-fso", text: "Finish/deploy FSO Part 3 (one small step at a time)" },
+        { id: "w1-cheatsheet", text: "Make 1-page cheat sheet for Get2Cars + StoreHub (auth, API, state, one bug)" },
+        { id: "w1-stories", text: "Prepare 3 project stories: what / my role / hard problem / solution" },
+        { id: "w1-apply", text: "Apply to 10 frontend React jobs (start in week 2)" },
+      ],
+    },
+    {
+      id: "week2",
+      title: "Week 3-4: Build confidence + apply",
+      meta: "Goal: close gaps by building, not watching",
+      goal: "Strengthen backend basics and refresh frontend by fixing/building small features.",
+      tasks: [
+        { id: "w2-fso", text: "Do FSO Part 4 / auth-testing basics (only what helps confidence)" },
+        { id: "w2-fix", text: "Fix 1 small bug or add 1 small feature in an old project" },
+        { id: "w2-dsa", text: "DSA: arrays/strings/hash maps (3 sessions/week, easy only)" },
+        { id: "w2-apply", text: "Apply to 3-5 targeted jobs per weekday" },
+      ],
+    },
+    {
+      id: "week3",
+      title: "Week 5-8: Consistency + interviews",
+      meta: "Goal: steady applications and interview confidence",
+      goal: "Keep showing up, polish proof, and practice explaining your code clearly.",
+      tasks: [
+        { id: "w3-readme", text: "Polish 1 project README/demo (clear setup + features)" },
+        { id: "w3-mock", text: "Mock interview: explain one project out loud (15 min)" },
+        { id: "w3-dsa", text: "DSA: stack/two pointers (easy only, keep 20 min limit)" },
+        { id: "w3-apply", text: "Continue consistent applications + light outreach" },
+      ],
+    },
+  ];
+
+  const MOTIVATIONS = [
+    "Small progress is still progress. Do the next tiny task.",
+    "You don't need a perfect day. You need a day you showed up.",
+    "If you feel lost: pick one 25-minute task and stop planning.",
+    "You already have real projects. Your job now is consistency, not starting over.",
+    "Minimum day beats zero day. Keep the chain alive.",
+    "Don't learn everything. Learn what helps you get hired this week.",
+  ];
+
   const els = {
     todayLabel: document.getElementById("todayLabel"),
     newDayBtn: document.getElementById("newDayBtn"),
@@ -23,6 +72,11 @@
     historyRange: document.getElementById("historyRange"),
     historyBody: document.getElementById("historyBody"),
     habitSummary: document.getElementById("habitSummary"),
+    currentGoalText: document.getElementById("currentGoalText"),
+    motivationText: document.getElementById("motivationText"),
+    weekFilter: document.getElementById("weekFilter"),
+    currentWeekSelect: document.getElementById("currentWeekSelect"),
+    weeksContainer: document.getElementById("weeksContainer"),
   };
 
   function todayKey() {
@@ -36,12 +90,7 @@
   function formatDate(key) {
     const [y, m, d] = key.split("-").map(Number);
     const date = new Date(y, m - 1, d);
-    return date.toLocaleDateString(undefined, {
-      weekday: "long",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    return date.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "short", day: "numeric" });
   }
 
   function shortDate(key) {
@@ -51,7 +100,6 @@
   }
 
   function weekId(dateKey) {
-    // ISO week id like 2026-W51
     const [y, m, d] = dateKey.split("-").map(Number);
     const date = new Date(Date.UTC(y, m - 1, d));
     const dayNum = date.getUTCDay() || 7;
@@ -64,12 +112,16 @@
   function defaultState() {
     const tk = todayKey();
     return {
-      version: 1,
+      version: 2,
       days: {},
       weeks: {},
       nextTask: "",
       notes: "",
       lastOpenDate: tk,
+      currentWeekId: "week1",
+      weekTasks: {},
+      weekDone: {},
+      weekFilter: "current",
     };
   }
 
@@ -88,6 +140,10 @@
       const state = { ...defaultState(), ...parsed };
       state.days = state.days && typeof state.days === "object" ? state.days : {};
       state.weeks = state.weeks && typeof state.weeks === "object" ? state.weeks : {};
+      state.weekTasks = state.weekTasks && typeof state.weekTasks === "object" ? state.weekTasks : {};
+      state.weekDone = state.weekDone && typeof state.weekDone === "object" ? state.weekDone : {};
+      if (!PLAN.find((w) => w.id === state.currentWeekId)) state.currentWeekId = "week1";
+      if (!["current", "all", "completed", "upcoming"].includes(state.weekFilter)) state.weekFilter = "current";
       return state;
     } catch {
       return defaultState();
@@ -102,21 +158,14 @@
   }
 
   function ensureDay(key) {
-    if (!state.days[key]) {
-      state.days[key] = { coding: false, dsa: false, language: false, gym: false, job: false };
-    } else {
-      state.days[key] = normalizeDay(state.days[key]);
-    }
+    if (!state.days[key]) state.days[key] = { coding: false, dsa: false, language: false, gym: false, job: false };
+    else state.days[key] = normalizeDay(state.days[key]);
     return state.days[key];
   }
 
   function ensureWeek(id) {
-    if (!state.weeks[id] || typeof state.weeks[id] !== "object") {
-      state.weeks[id] = { jobActions: 0 };
-    }
-    if (typeof state.weeks[id].jobActions !== "number" || Number.isNaN(state.weeks[id].jobActions)) {
-      state.weeks[id].jobActions = 0;
-    }
+    if (!state.weeks[id] || typeof state.weeks[id] !== "object") state.weeks[id] = { jobActions: 0 };
+    if (typeof state.weeks[id].jobActions !== "number" || Number.isNaN(state.weeks[id].jobActions)) state.weeks[id].jobActions = 0;
     return state.weeks[id];
   }
 
@@ -124,18 +173,14 @@
   function currentWeek() { return ensureWeek(weekId(todayKey())); }
 
   function isShowUpDay(day) {
-    // A "show up" day: did any meaningful action.
     return !!(day.coding || day.dsa || day.language || day.job || day.gym);
   }
 
   function calcStreak() {
-    // Count consecutive days ending today where user showed up.
-    // If today not done yet, count streak ending yesterday.
     let cursor = new Date();
     const tk = todayKey();
     const todayDone = isShowUpDay(ensureDay(tk));
     if (!todayDone) cursor.setDate(cursor.getDate() - 1);
-
     let streak = 0;
     while (true) {
       const y = cursor.getFullYear();
@@ -146,9 +191,7 @@
       if (day && isShowUpDay(day)) {
         streak += 1;
         cursor.setDate(cursor.getDate() - 1);
-      } else {
-        break;
-      }
+      } else break;
     }
     return streak;
   }
@@ -180,6 +223,85 @@
       cursor.setDate(cursor.getDate() - 1);
     }
     return keys;
+  }
+
+  function pill(value) {
+    return value ? '<span class="pill pill-yes">Yes</span>' : '<span class="pill pill-no">-</span>';
+  }
+
+  function getMotivation() {
+    const day = currentDay();
+    const streak = calcStreak();
+    const dsa = calcWeekDsa();
+    if (!isShowUpDay(day)) return "Start small today: do 15-20 minutes of coding, then 10 minutes of language. That's enough to win the day.";
+    if (day.coding && day.language && !day.dsa) return "Good. If you have energy, do one easy DSA problem (20 min max). If not, you already showed up.";
+    if (streak >= 3) return `Nice — ${streak} days showing up. Protect the streak with minimum days, not perfect days.`;
+    if (dsa >= 3) return "DSA target hit for this week. Keep it light and focus on projects/applications.";
+    const idx = new Date().getDate() % MOTIVATIONS.length;
+    return MOTIVATIONS[idx];
+  }
+
+  function renderPlan() {
+    const filter = state.weekFilter || "current";
+    els.weekFilter.value = filter;
+    els.currentWeekSelect.innerHTML = PLAN.map((w) => `<option value="${w.id}">${w.title}</option>`).join("");
+    els.currentWeekSelect.value = state.currentWeekId;
+
+    const current = PLAN.find((w) => w.id === state.currentWeekId) || PLAN[0];
+    els.currentGoalText.textContent = `${current.title} — ${current.goal}`;
+
+    const visible = PLAN.filter((w) => {
+      const done = !!state.weekDone[w.id];
+      const isCurrent = w.id === state.currentWeekId;
+      if (filter === "all") return true;
+      if (filter === "completed") return done;
+      if (filter === "upcoming") return !done && !isCurrent;
+      return isCurrent; // current
+    });
+
+    els.weeksContainer.innerHTML = "";
+    for (const w of visible) {
+      const done = !!state.weekDone[w.id];
+      const isCurrent = w.id === state.currentWeekId;
+      const block = document.createElement("div");
+      block.className = `week-block ${isCurrent ? "current" : ""} ${done ? "completed" : ""}`;
+
+      const tasksHtml = w.tasks.map((t) => {
+        const checked = !!state.weekTasks[t.id];
+        return `
+          <li class="week-task ${checked ? "done" : ""}">
+            <input type="checkbox" data-week-task="${t.id}" ${checked ? "checked" : ""} />
+            <span>${t.text}</span>
+          </li>`;
+      }).join("");
+
+      const statusBadge = done
+        ? '<span class="badge badge-done">Completed</span>'
+        : isCurrent
+          ? '<span class="badge badge-current">Current</span>'
+          : '<span class="badge badge-upcoming">Upcoming</span>';
+
+      block.innerHTML = `
+        <div class="week-top">
+          <div>
+            <h3 class="week-title">${w.title}</h3>
+            <div class="week-meta">${w.meta}</div>
+          </div>
+          <div class="week-badges">${statusBadge}</div>
+        </div>
+        <p class="week-goal">${w.goal}</p>
+        <ul class="week-tasks">${tasksHtml}</ul>
+        <div class="week-actions">
+          <button class="btn btn-small btn-secondary" data-set-current="${w.id}">${isCurrent ? "Current focus" : "Set as current"}</button>
+          <button class="btn btn-small ${done ? "btn-secondary" : "btn-primary"}" data-toggle-done="${w.id}">${done ? "Mark as not done" : "Mark week done"}</button>
+        </div>
+      `;
+      els.weeksContainer.appendChild(block);
+    }
+
+    if (visible.length === 0) {
+      els.weeksContainer.innerHTML = `<p class="hint" style="margin:0;">No weeks in this view. Switch filter to see your plan.</p>`;
+    }
   }
 
   function renderHistory() {
@@ -226,10 +348,6 @@
     `;
   }
 
-  function pill(value) {
-    return value ? '<span class="pill pill-yes">Yes</span>' : '<span class="pill pill-no">-</span>';
-  }
-
   function render() {
     const tk = todayKey();
     els.todayLabel.textContent = formatDate(tk);
@@ -254,6 +372,8 @@
     els.appsCount.textContent = String(week.jobActions || 0);
     els.todayValue.textContent = `${todayPct}%`;
 
+    els.motivationText.textContent = getMotivation();
+    renderPlan();
     renderHistory();
   }
 
@@ -270,11 +390,7 @@
   }
 
   function exportData() {
-    const payload = {
-      app: "focus-tracker",
-      exportedAt: new Date().toISOString(),
-      data: state,
-    };
+    const payload = { app: "focus-tracker", exportedAt: new Date().toISOString(), data: state };
     download(`focus-tracker-${todayKey()}.json`, JSON.stringify(payload, null, 2));
     save("Exported data file.");
   }
@@ -283,8 +399,7 @@
     const incoming = imported && imported.data && typeof imported.data === "object" ? imported.data : imported;
     if (!incoming || typeof incoming !== "object") throw new Error("Invalid file");
 
-    // Merge imported data into current state (keeps local days not present in file).
-    const next = load();
+    const next = load(); // merge into existing local data
     const incomingDays = incoming.days && typeof incoming.days === "object" ? incoming.days : {};
     for (const [key, value] of Object.entries(incomingDays)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
@@ -296,8 +411,15 @@
       const jobActions = value && typeof value.jobActions === "number" ? value.jobActions : 0;
       next.weeks[key] = { jobActions: Math.max(0, jobActions) };
     }
+    const incomingWeekTasks = incoming.weekTasks && typeof incoming.weekTasks === "object" ? incoming.weekTasks : {};
+    for (const [k, v] of Object.entries(incomingWeekTasks)) next.weekTasks[k] = !!v;
+    const incomingWeekDone = incoming.weekDone && typeof incoming.weekDone === "object" ? incoming.weekDone : {};
+    for (const [k, v] of Object.entries(incomingWeekDone)) next.weekDone[k] = !!v;
+
     if (typeof incoming.nextTask === "string") next.nextTask = incoming.nextTask;
     if (typeof incoming.notes === "string") next.notes = incoming.notes;
+    if (typeof incoming.currentWeekId === "string" && PLAN.find((w) => w.id === incoming.currentWeekId)) next.currentWeekId = incoming.currentWeekId;
+    if (["current", "all", "completed", "upcoming"].includes(incoming.weekFilter)) next.weekFilter = incoming.weekFilter;
     next.lastOpenDate = todayKey();
     return next;
   }
@@ -325,19 +447,11 @@
       render();
     });
 
-    els.nextTask.addEventListener("input", () => {
-      state.nextTask = els.nextTask.value;
-      save("Saved.");
-    });
-
-    els.notes.addEventListener("input", () => {
-      state.notes = els.notes.value;
-      save("Saved.");
-    });
+    els.nextTask.addEventListener("input", () => { state.nextTask = els.nextTask.value; save("Saved."); });
+    els.notes.addEventListener("input", () => { state.notes = els.notes.value; save("Saved."); });
 
     els.minimumDayBtn.addEventListener("click", () => {
       const day = currentDay();
-      // Minimum day: one coding task + language. Keeps momentum.
       day.coding = true;
       day.language = true;
       save("Minimum day saved. Showing up counts.");
@@ -381,7 +495,6 @@
     });
 
     els.exportBtn.addEventListener("click", exportData);
-
     els.importInput.addEventListener("change", async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -396,9 +509,55 @@
     });
 
     els.historyRange.addEventListener("change", renderHistory);
+
+    els.weekFilter.addEventListener("change", () => {
+      state.weekFilter = els.weekFilter.value;
+      save("Saved.");
+      renderPlan();
+    });
+
+    els.currentWeekSelect.addEventListener("change", () => {
+      state.currentWeekId = els.currentWeekSelect.value;
+      save("Current week updated.");
+      render();
+    });
+
+    els.weeksContainer.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const setCurrent = btn.getAttribute("data-set-current");
+      const toggleDone = btn.getAttribute("data-toggle-done");
+      if (setCurrent) {
+        state.currentWeekId = setCurrent;
+        save("Current week updated.");
+        render();
+        return;
+      }
+      if (toggleDone) {
+        state.weekDone[toggleDone] = !state.weekDone[toggleDone];
+        // If current week marked done, auto-move to next incomplete week
+        if (state.weekDone[toggleDone] && state.currentWeekId === toggleDone) {
+          const next = PLAN.find((w) => !state.weekDone[w.id]);
+          if (next) state.currentWeekId = next.id;
+        }
+        save("Week status updated.");
+        render();
+      }
+    });
+
+    els.weeksContainer.addEventListener("change", (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLInputElement)) return;
+      const taskId = target.getAttribute("data-week-task");
+      if (!taskId) return;
+      state.weekTasks[taskId] = target.checked;
+      save("Saved.");
+      // lightweight update for visual state
+      const item = target.closest(".week-task");
+      if (item) item.classList.toggle("done", target.checked);
+    });
   }
 
-  // Ensure today's objects exist
   currentDay();
   currentWeek();
   render();
