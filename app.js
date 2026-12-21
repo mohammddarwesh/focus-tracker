@@ -154,6 +154,7 @@
   }
 
   let state = load();
+  let editKey = null; // history row currently being edited (not persisted)
 
   function save(msg = "Saved locally.") {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -333,6 +334,7 @@
       if (isShowUpDay(day)) showed++;
 
       const tr = document.createElement("tr");
+      const editing = editKey === key;
       const dateCell = key === tk
         ? `<td>${shortDate(key)} <span class="pill pill-today">today</span></td>`
         : `<td>${shortDate(key)}</td>`;
@@ -344,8 +346,34 @@
         <td>${pill(day.gym)}</td>
         <td>${pill(day.job)}</td>
         <td>${score}/5</td>
+        <td><button class="btn btn-small btn-secondary" data-edit-day="${key}">${editing ? "Close" : "Edit"}</button></td>
       `;
       els.historyBody.appendChild(tr);
+
+      if (editing) {
+        const editRow = document.createElement("tr");
+        editRow.className = "edit-row";
+        const habits = [
+          ["coding", "Coding"],
+          ["dsa", "DSA"],
+          ["language", "Language"],
+          ["gym", "Gym"],
+          ["job", "Job"],
+        ];
+        editRow.innerHTML = `
+          <td colspan="8">
+            <div class="edit-panel">
+              <span class="edit-title">Editing ${shortDate(key)}</span>
+              ${habits.map(([h, label]) => `
+                <label class="edit-check">
+                  <input type="checkbox" data-edit-day="${key}" data-edit-habit="${h}" ${day[h] ? "checked" : ""} />
+                  ${label}
+                </label>`).join("")}
+            </div>
+          </td>
+        `;
+        els.historyBody.appendChild(editRow);
+      }
     }
 
     els.habitSummary.innerHTML = `
@@ -526,6 +554,25 @@
         save("Saved.");
         renderHistory();
       }
+    });
+
+    els.historyBody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-edit-day]");
+      if (!btn) return;
+      const key = btn.getAttribute("data-edit-day");
+      editKey = editKey === key ? null : key;
+      renderHistory();
+    });
+
+    els.historyBody.addEventListener("change", (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLInputElement)) return;
+      const key = target.getAttribute("data-edit-day");
+      const habit = target.getAttribute("data-edit-habit");
+      if (!key || !habit) return;
+      ensureDay(key)[habit] = target.checked;
+      save("Saved.");
+      render();
     });
 
     els.weekFilter.addEventListener("change", (e) => {
