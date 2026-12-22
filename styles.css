@@ -129,6 +129,31 @@ h1 { margin: 0; font-size: 32px; line-height: 1.1; }
 .hint { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 
 .checklist { display: flex; flex-direction: column; gap: 10px; }
+.check-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.check-row .check-item { flex: 1; min-width: 0; }
+.habit-remove {
+  flex: 0 0 auto;
+  width: 34px;
+  border: 1px solid var(--border);
+  background: #2a2f3a;
+  color: var(--muted);
+  border-radius: 10px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+.habit-remove:hover { background: #3a1f23; border-color: #6a3038; color: #ffd7d7; }
+.add-habit {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.add-habit .input { flex: 1; min-width: 0; }
 .check-item {
   display: flex;
   gap: 12px;

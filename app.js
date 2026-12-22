@@ -41,6 +41,14 @@
     },
   ];
 
+  const DEFAULT_HABITS = [
+    { key: "coding", label: "Main Quest: Coding (45-60 min)", short: "Coding", desc: "FSO / project / frontend review. One small task." },
+    { key: "dsa", label: "DSA (20 min, 3x/week)", short: "DSA", desc: "One easy problem. If stuck 10 min, read solution and retype." },
+    { key: "language", label: "Language (10 min)", short: "Language", desc: "Turkish OR German. Vitamin, not main meal." },
+    { key: "gym", label: "Gym / movement", short: "Gym", desc: "3 days/week. Showing up counts." },
+    { key: "job", label: "Job action", short: "Job", desc: "Apply, improve CV, LinkedIn, or outreach." },
+  ];
+
   const MOTIVATIONS = [
     "Small progress is still progress. Do the next tiny task.",
     "You don't need a perfect day. You need a day you showed up.",
@@ -70,7 +78,10 @@
     exportBtn: document.getElementById("exportBtn"),
     importInput: document.getElementById("importInput"),
     historyRange: document.getElementById("historyRange"),
+    historyHead: document.getElementById("historyHead"),
     historyBody: document.getElementById("historyBody"),
+    newHabitInput: document.getElementById("newHabitInput"),
+    addHabitBtn: document.getElementById("addHabitBtn"),
     habitSummary: document.getElementById("habitSummary"),
     currentGoalText: document.getElementById("currentGoalText"),
     motivationText: document.getElementById("motivationText"),
@@ -123,11 +134,32 @@
       weekDone: {},
       weekFilter: "current",
       historyRange: 30,
+      customHabits: [],
     };
   }
 
-  function normalizeDay(day) {
-    const base = { coding: false, dsa: false, language: false, gym: false, job: false };
+  function sanitizeHabit(h) {
+    if (!h || typeof h !== "object") return null;
+    const key = String(h.key || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 24);
+    const label = String(h.label || h.short || "").trim().slice(0, 40);
+    if (!key || !label) return null;
+    if (DEFAULT_HABITS.some((d) => d.key === key)) return null; // can't shadow defaults
+    return { key, label, short: label, desc: "Custom habit" };
+  }
+
+  function habitList() {
+    const custom = Array.isArray(state.customHabits) ? state.customHabits : [];
+    return DEFAULT_HABITS.concat(custom);
+  }
+
+  function habitKeys() {
+    return habitList().map((h) => h.key);
+  }
+
+  function normalizeDay(day, keys) {
+    const base = {};
+    const list = keys || habitKeys();
+    for (const k of list) base[k] = false;
     if (!day || typeof day !== "object") return base;
     for (const k of Object.keys(base)) base[k] = !!day[k];
     return base;
@@ -143,6 +175,7 @@
       state.weeks = state.weeks && typeof state.weeks === "object" ? state.weeks : {};
       state.weekTasks = state.weekTasks && typeof state.weekTasks === "object" ? state.weekTasks : {};
       state.weekDone = state.weekDone && typeof state.weekDone === "object" ? state.weekDone : {};
+      state.customHabits = Array.isArray(state.customHabits) ? state.customHabits.map(sanitizeHabit).filter(Boolean) : [];
       if (!PLAN.find((w) => w.id === state.currentWeekId)) state.currentWeekId = "week1";
       if (!["current", "all", "completed", "upcoming"].includes(state.weekFilter)) state.weekFilter = "current";
       if (![7, 14, 30].includes(Number(state.historyRange))) state.historyRange = 30;
@@ -162,7 +195,7 @@
   }
 
   function ensureDay(key) {
-    if (!state.days[key]) state.days[key] = { coding: false, dsa: false, language: false, gym: false, job: false };
+    if (!state.days[key]) state.days[key] = normalizeDay(null);
     else state.days[key] = normalizeDay(state.days[key]);
     return state.days[key];
   }
@@ -177,7 +210,8 @@
   function currentWeek() { return ensureWeek(weekId(todayKey())); }
 
   function isShowUpDay(day) {
-    return !!(day.coding || day.dsa || day.language || day.job || day.gym);
+    if (!day) return false;
+    return habitKeys().some((k) => !!day[k]);
   }
 
   function calcStreak() {
@@ -211,7 +245,8 @@
 
   function calcTodayPercent() {
     const day = currentDay();
-    const keys = ["coding", "dsa", "language", "gym", "job"];
+    const keys = habitKeys();
+    if (keys.length === 0) return 0;
     const done = keys.filter((k) => day[k]).length;
     return Math.round((done / keys.length) * 100);
   }
@@ -314,23 +349,43 @@
     }
   }
 
+  function renderChecklist(day) {
+    const habits = habitList();
+    els.checklist.innerHTML = habits.map((h) => {
+      const isCustom = !DEFAULT_HABITS.some((d) => d.key === h.key);
+      return `
+        <div class="check-row">
+          <label class="check-item">
+            <input type="checkbox" data-key="${h.key}" ${day[h.key] ? "checked" : ""} />
+            <div>
+              <span class="check-title">${h.label}</span>
+              <span class="check-desc">${h.desc || ""}</span>
+            </div>
+          </label>
+          ${isCustom ? `<button type="button" class="habit-remove" data-remove-habit="${h.key}" title="Remove habit">×</button>` : ""}
+        </div>`;
+    }).join("");
+  }
+
   function renderHistory() {
     const range = Number(state.historyRange || 30);
     if (els.historyRange && Number(els.historyRange.value) !== range) els.historyRange.value = String(range);
     const keys = getLastNDays(range);
     const tk = todayKey();
+    const habits = habitList();
+    const habitCount = habits.length;
 
-    let coding = 0, dsa = 0, language = 0, gym = 0, job = 0, showed = 0;
+    els.historyHead.innerHTML = `<th>Date</th>${habits.map((h) => `<th>${h.short || h.label}</th>`).join("")}<th>Score</th><th>Edit</th>`;
+
+    const counts = {};
+    for (const h of habits) counts[h.key] = 0;
+    let showed = 0;
     els.historyBody.innerHTML = "";
 
     for (const key of keys) {
       const day = normalizeDay(state.days[key]);
-      const score = ["coding", "dsa", "language", "gym", "job"].filter((k) => day[k]).length;
-      if (day.coding) coding++;
-      if (day.dsa) dsa++;
-      if (day.language) language++;
-      if (day.gym) gym++;
-      if (day.job) job++;
+      const score = habits.filter((h) => day[h.key]).length;
+      for (const h of habits) if (day[h.key]) counts[h.key]++;
       if (isShowUpDay(day)) showed++;
 
       const tr = document.createElement("tr");
@@ -340,12 +395,8 @@
         : `<td>${shortDate(key)}</td>`;
       tr.innerHTML = `
         ${dateCell}
-        <td>${pill(day.coding)}</td>
-        <td>${pill(day.dsa)}</td>
-        <td>${pill(day.language)}</td>
-        <td>${pill(day.gym)}</td>
-        <td>${pill(day.job)}</td>
-        <td>${score}/5</td>
+        ${habits.map((h) => `<td>${pill(day[h.key])}</td>`).join("")}
+        <td>${score}/${habitCount}</td>
         <td><button class="btn btn-small btn-secondary" data-edit-day="${key}">${editing ? "Close" : "Edit"}</button></td>
       `;
       els.historyBody.appendChild(tr);
@@ -353,21 +404,14 @@
       if (editing) {
         const editRow = document.createElement("tr");
         editRow.className = "edit-row";
-        const habits = [
-          ["coding", "Coding"],
-          ["dsa", "DSA"],
-          ["language", "Language"],
-          ["gym", "Gym"],
-          ["job", "Job"],
-        ];
         editRow.innerHTML = `
-          <td colspan="8">
+          <td colspan="${habitCount + 3}">
             <div class="edit-panel">
               <span class="edit-title">Editing ${shortDate(key)}</span>
-              ${habits.map(([h, label]) => `
+              ${habits.map((h) => `
                 <label class="edit-check">
-                  <input type="checkbox" data-edit-day="${key}" data-edit-habit="${h}" ${day[h] ? "checked" : ""} />
-                  ${label}
+                  <input type="checkbox" data-edit-day="${key}" data-edit-habit="${h.key}" ${day[h.key] ? "checked" : ""} />
+                  ${h.short || h.label}
                 </label>`).join("")}
             </div>
           </td>
@@ -378,11 +422,7 @@
 
     els.habitSummary.innerHTML = `
       <span class="summary-chip"><strong>${showed}</strong> / ${range} days showed up</span>
-      <span class="summary-chip"><strong>${coding}</strong> coding days</span>
-      <span class="summary-chip"><strong>${dsa}</strong> DSA days</span>
-      <span class="summary-chip"><strong>${language}</strong> language days</span>
-      <span class="summary-chip"><strong>${gym}</strong> gym days</span>
-      <span class="summary-chip"><strong>${job}</strong> job-action days</span>
+      ${habits.map((h) => `<span class="summary-chip"><strong>${counts[h.key]}</strong> ${h.short || h.label} days</span>`).join("")}
     `;
   }
 
@@ -391,10 +431,7 @@
     els.todayLabel.textContent = formatDate(tk);
 
     const day = currentDay();
-    els.checklist.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
-      const key = cb.dataset.key;
-      cb.checked = !!day[key];
-    });
+    renderChecklist(day);
 
     els.nextTask.value = state.nextTask || "";
     els.notes.value = state.notes || "";
@@ -438,10 +475,19 @@
     if (!incoming || typeof incoming !== "object") throw new Error("Invalid file");
 
     const next = load(); // merge into existing local data
+    // merge custom habits (union)
+    const incomingHabits = Array.isArray(incoming.customHabits) ? incoming.customHabits.map(sanitizeHabit).filter(Boolean) : [];
+    const merged = next.customHabits.slice();
+    for (const h of incomingHabits) {
+      if (!merged.some((m) => m.key === h.key)) merged.push(h);
+    }
+    next.customHabits = merged;
+    const allKeys = DEFAULT_HABITS.concat(next.customHabits).map((h) => h.key);
+
     const incomingDays = incoming.days && typeof incoming.days === "object" ? incoming.days : {};
     for (const [key, value] of Object.entries(incomingDays)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
-      next.days[key] = normalizeDay(value);
+      next.days[key] = normalizeDay(value, allKeys);
     }
     const incomingWeeks = incoming.weeks && typeof incoming.weeks === "object" ? incoming.weeks : {};
     for (const [key, value] of Object.entries(incomingWeeks)) {
@@ -484,6 +530,49 @@
       day[key] = target.checked;
       save("Saved.");
       render();
+    });
+
+    els.checklist.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-remove-habit]");
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const key = btn.getAttribute("data-remove-habit");
+      const label = (state.customHabits.find((h) => h.key === key) || {}).label || key;
+      if (!confirm(`Remove "${label}" habit? (past entries stay in your data)`)) return;
+      state.customHabits = state.customHabits.filter((h) => h.key !== key);
+      save("Habit removed.");
+      render();
+    });
+
+    function addHabit() {
+      const input = els.newHabitInput;
+      const label = (input.value || "").trim();
+      if (!label) return;
+      const habit = sanitizeHabit({ key: label, label });
+      if (!habit) {
+        input.value = "";
+        els.saveStatus.textContent = "Couldn't add that habit (name too short or already exists).";
+        return;
+      }
+      if (habitList().some((h) => h.key === habit.key)) {
+        els.saveStatus.textContent = "That habit already exists.";
+        input.value = "";
+        return;
+      }
+      state.customHabits.push(habit);
+      input.value = "";
+      ensureDay(todayKey());
+      save(`Habit "${habit.label}" added.`);
+      render();
+    }
+
+    els.addHabitBtn.addEventListener("click", addHabit);
+    els.newHabitInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addHabit();
+      }
     });
 
     els.nextTask.addEventListener("input", () => { state.nextTask = els.nextTask.value; save("Saved."); });
